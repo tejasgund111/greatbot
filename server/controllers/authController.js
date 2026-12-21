@@ -6,6 +6,12 @@ import { User } from "../models/user.js"
 export async function signup(req, res) {
     const { name, email, password } = req.body
 
+    if(!name || !email || !password) {
+        return res.status(400).json({
+            error: "Name, email, and password are required."
+        })
+    }
+
     if (await User.exists({ email })) {
         return res.status(409).json({
             error: "An account with this email already exists."
@@ -40,6 +46,12 @@ export async function signup(req, res) {
 export async function login(req, res) {
 
     const { email, password } = req.body
+
+    if(!email || !password) {
+        return res.status(400).json({
+            error: "Email and password are required."
+        })
+    }
 
     const user = await User.findOne({ email })
 
