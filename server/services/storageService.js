@@ -1,4 +1,4 @@
-import { sanitizeFilenameWithExtension} from "../data/assets.js"
+import { getMimeType, sanitizeFilenameWithExtension} from "../data/assets.js"
 import { FileRecord } from "../models/FileRecord.js"
 
 // Read binary file content from MongoDB (data is excluded by default via select: false)
