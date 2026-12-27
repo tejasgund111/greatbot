@@ -1,5 +1,6 @@
 import { Bot } from "../models/Bot.js"
 import { ChatSession } from "../models/ChatSession.js"
+import { FileRecord } from "../models/FileRecord.js"
 import { runAIChat } from "../services/agentEngine.js"
 
 
