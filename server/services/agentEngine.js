@@ -1,11 +1,14 @@
-import { buildSynthesisPrompt, buildSystemPrompt, collectToolFindings, FILE_INTENT_REGEX, resolveTaskAbortError, withTaskController } from "../data/assets.js"
+import { activeTaskControllers, buildSynthesisPrompt, buildSystemPrompt, collectToolFindings, FILE_INTENT_REGEX, MAX_TASK_STEPS, resolveTaskAbortError, withTaskController } from "../data/assets.js"
 import { Task } from "../models/Task.js"
+import { Bot } from "../models/Bot.js"
+import { User } from "../models/User.js"
 import { generateText, stepCountIs } from "ai"
 import { getLanguageModel } from "../config/aiProvider.js"
+import { buildBotTools } from "./toolRegistry.js"
 
 // Add an item to a task array in mongodb and keep only the latest items
 async function pushLatestTaskField(task, field, entry, limit) {
-    if (task[field].length >= limit) ask[field].shift()
+    if (task[field].length >= limit) Task[field].shift()
     task[field].push(entry)
     await Task.updateOne({ _id: task._id }, { $push: { [field]: { $each: [entry], $slice: -limit } } })
 
@@ -86,6 +89,7 @@ async function runUnifiedAgentLoop({ user, bot, systemPrompt = "", messages, sig
     const generatedFiles = []
     const toolActivity = []
     const ctx = { user, bot, signal, browserSession: null, generatedFiles, onBrowserActivity }
+    const tools = buildBotTools(ctx)
 
     try {
         await onStepLog?.({ type: "planning", message: "Analyzing task instructions and tools" })

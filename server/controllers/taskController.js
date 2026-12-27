@@ -41,7 +41,7 @@ export async function listTasks(req, res) {
         filter.status = status === "running" ? { $in: ACTIVE_TASK_STATUSES } : status
     }
 
-    const tasks = await Task.find(filter).sort({ createdAt: -1 }).limit(100).select("executionLogs -bbrowserActivity").populate("botId", "name avatar model")
+    const tasks = await Task.find(filter).sort({ createdAt: -1 }).limit(100).select("-executionLogs -bbrowserActivity").populate("botId", "name avatar model")
 
     res.json({ tasks })
 
