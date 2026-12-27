@@ -1,6 +1,6 @@
 import { Router } from "express"
 import { requireAuth } from "../middleware/auth.js"
-import { cancelTask, createTask, deleteTask, getDashboardStats, getTask, listTasks, retryTask } from "../controllers/taskController"
+import { cancelTask, createTask, deleteTask, getDashboardStats, getTask, listTasks, retryTask } from "../controllers/taskController.js"
 
 const taskRouter = Router()
 

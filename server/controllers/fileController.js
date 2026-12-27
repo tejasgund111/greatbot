@@ -30,7 +30,7 @@ export async function downloadFile(req, res) {
     const downloadName = fileRecord.originalName || `file.${fileRecord.format || "text"}`
 
     res.set({
-        "Content-Type": findRecord.mimeType || "application/octet-stream",
+        "Content-Type": fileRecord.mimeType || "application/octet-stream",
         "Content-Length": buffer.length,
         "Content-Disposition": buildContentDisposition(downloadName, inline),
         "X-Content-Type-Options": "nosniff",
