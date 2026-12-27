@@ -1,5 +1,5 @@
 import axios from "axios"
-import { browserNavigate, browserExtractText, createBroswerSession, performBrowserbaseSearch } from "./browserService.js"
+import { browserNavigate, browserExtractText, createBrowserSession, performBrowserbaseSearch } from "./browserService.js"
 import { buildRequestBody, formatReportContent, sanitizeHttpHeaders, TOOL_TIMEOUT_MS, truncateText, validateUrl } from "../data/assets.js"
 import { savePrivateFile } from "./storageService.js"
 import { tool, generateImage } from "ai"
@@ -12,7 +12,7 @@ function runBrowserTool(ctx, action, fn) {
     const run = async () => {
         try {
             if (!ctx.browserSessionPromise) {
-                ctx.browserSessionPromise = createBroswerSession()
+                ctx.browserSessionPromise = createBrowserSession()
                     .then((s) => {
                         ctx.browserSession = s
                         return s
@@ -42,7 +42,7 @@ function runBrowserTool(ctx, action, fn) {
 // send an http request 
 async function executeHttpRequest(args, ctx) {
     const method = String(args?.method || "GET").toUpperCase()
-    if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(methos)) {
+    if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) {
         throw new Error(`Unsupported HTTP method: ${method}`)
     }
 

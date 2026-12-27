@@ -1,7 +1,8 @@
-import { ACTIVE_TASK_STATUSES, cancelRunningTask, hasTaskCapacity, MAX_CONCURRENT_TASKS_PER_USER } from "../data/assets"
+import { ACTIVE_TASK_STATUSES, cancelRunningTask, hasTaskCapacity, MAX_CONCURRENT_TASKS_PER_USER } from "../data/assets.js"
 import { Bot } from "../models/Bot.js"
 import { Task } from "../models/Task.js"
 import { startTaskExecution } from "../services/agentEngine.js"
+import { FileRecord } from "../models/FileRecord.js"
 
 // Get bot counts, task stats, and recent activity for the dashboard
 export async function getDashboardStats(req, res) {
@@ -41,7 +42,7 @@ export async function listTasks(req, res) {
         filter.status = status === "running" ? { $in: ACTIVE_TASK_STATUSES } : status
     }
 
-    const tasks = await Task.find(filter).sort({ createdAt: -1 }).limit(100).select("-executionLogs -bbrowserActivity").populate("botId", "name avatar model")
+    const tasks = await Task.find(filter).sort({ createdAt: -1 }).limit(100).select("-executionLogs -browserActivity").populate("botId", "name avatar model")
 
     res.json({ tasks })
 
@@ -80,11 +81,13 @@ export async function createTask(req, res) {
         title: title || description.slice(0, 70),
         description,
         status: "pending",
-        executionLogs: [{ timestamps: new Date(), type: "created", message: `Task created and assigned to ${bot.name}` }],
+        executionLogs: [{ timestamp: new Date(), type: "created", message: `Task created and assigned to ${bot.name}` }],
     })
 
     // start AI execution in the background so HTTP response returns immediately
-    setImmediate(() => startTaskExecution(task._id, req.user._id).catch(() => { }))
+    setImmediate(() => startTaskExecution({ userId: req.user._id, taskId: task._id }).catch((err) => {
+        console.error("[TaskController] Failed to start task execution:", err)
+    }))
     const populated = await Task.findById(task._id).populate("botId", "name avatar model").lean()
 
     res.status(201).json({ task: populated })
@@ -102,7 +105,7 @@ export async function cancelTask(req, res) {
     if (!cancelRunningTask(req.user._id, task._id)) {
         task.status = "cancelled"
         task.completedAt = new Date()
-        task.executionLogs.push({ timestamps: new Date(), type: "cancelled", message: "Task cancelled by user." })
+        task.executionLogs.push({ timestamp: new Date(), type: "cancelled", message: "Task cancelled by user." })
 
         await task.save()
     }
@@ -128,10 +131,10 @@ export async function retryTask(req, res) {
         durationMs: 0,
     })
 
-    oldTask.executionLogs.push({ timestamps: new Date(), type: "created", message: "Task retired by user" })
+    oldTask.executionLogs.push({ timestamp: new Date(), type: "created", message: "Task retired by user" })
     await oldTask.save()
 
-    setImmediate(() => startTaskExecution(oldTask._id, req.user._id).catch(() => { }))
+    setImmediate(() => startTaskExecution({ userId: req.user._id, taskId: oldTask._id }).catch(() => { }))
 
     res.json({ task: oldTask })
 }
@@ -139,7 +142,7 @@ export async function retryTask(req, res) {
 // delete a task and its generated files
 export async function deleteTask(req, res) {
     const task = await Task.findOne(({ _id: req.params.id, userId: req.user._id }))
-    if (!task) req.status(404).json({ error: "Task not found." })
+    if (!task) return res.status(404).json({ error: "Task not found." })
 
     if (task.status === "running") cancelRunningTask(req.user._id, task._id)
 

@@ -1,7 +1,7 @@
 import mongoose from "mongoose"
 
 const executionLogSchema = new mongoose.Schema({
-    timestamps: { type: Date, default: Date.now },
+    timestamp: { type: Date, default: Date.now },
     type: { type: String, required: true },
     toolName: { type: String, default: "" },
     message: { type: String, required: true, maxLength: 1000 },
@@ -11,7 +11,7 @@ const executionLogSchema = new mongoose.Schema({
 )
 
 const browserActivitySchema = new mongoose.Schema({
-    timestamps: { type: Date, default: Date.now },
+    timestamp: { type: Date, default: Date.now },
     action: { type: String, required: true },
     url: { type: String, default: "" }
 },

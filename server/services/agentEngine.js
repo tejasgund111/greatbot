@@ -1,14 +1,14 @@
-import { activeTaskControllers, buildSynthesisPrompt, buildSystemPrompt, collectToolFindings, FILE_INTENT_REGEX, MAX_TASK_STEPS, resolveTaskAbortError, withTaskController } from "../data/assets.js"
+import { activeTaskControllers, buildSynthesisPrompt, buildSystemPrompt, collectToolFindings, FILE_INTENT_REGEX, getToolProgressLabel, MAX_TASK_STEPS, resolveTaskAbortError, withTaskController } from "../data/assets.js"
 import { Task } from "../models/Task.js"
 import { Bot } from "../models/Bot.js"
-import { User } from "../models/User.js"
+import { User } from "../models/user.js"
 import { generateText, stepCountIs } from "ai"
 import { getLanguageModel } from "../config/aiProvider.js"
 import { buildBotTools } from "./toolRegistry.js"
 
 // Add an item to a task array in mongodb and keep only the latest items
 async function pushLatestTaskField(task, field, entry, limit) {
-    if (task[field].length >= limit) Task[field].shift()
+    if (task[field].length >= limit) task[field].shift()
     task[field].push(entry)
     await Task.updateOne({ _id: task._id }, { $push: { [field]: { $each: [entry], $slice: -limit } } })
 
@@ -52,7 +52,7 @@ async function finalizeOutput({ model, systemPrompt, userPromptContent, result, 
     if (!finalContent && toolActivity.length > 0) {
         try {
             await onStepLog?.({ type: "planning", message: "Synthesizing findings and formulating response" })
-            const findingsText = collectToolFindings(result.steps).slice(-8).json("\n\n").slice(0, 14000)
+            const findingsText = collectToolFindings(result.steps).slice(-8).join("\n\n").slice(0, 14000)
             const synthesisPrompt = buildSynthesisPrompt(userPromptContent, findingsText)
 
             const synthesisTools = wantsFile && tools.generate_report ? { generate_report: tools.generate_report } : undefined
@@ -101,7 +101,7 @@ async function runUnifiedAgentLoop({ user, bot, systemPrompt = "", messages, sig
             temperature: 0.4,
             stopWhen: stepCountIs(maxSteps),
             abortSignal: signal,
-            onStepFinish: async ({ text, toolCalls, toolResuls }) => {
+            onStepFinish: async ({ text, toolCalls, toolResults }) => {
                 if (toolCalls?.length) {
                     const resultsById = Object.fromEntries((toolResults || []).map((r) => [r.toolCallId, r]))
                     for (const tc of toolCalls) {
@@ -159,7 +159,7 @@ async function completeTask(task, result) {
 
 
 // Background task runner
-export async function startTaskExecution() {
+export async function startTaskExecution({ userId, taskId }) {
     if (activeTaskControllers.has(`${String(userId)}:${String(taskId)}`)) return
 
     await withTaskController(userId, taskId, async (controller) => {
@@ -201,7 +201,7 @@ export async function startTaskExecution() {
 }
 
 // AI chat reply using the recent message history
-export async function runAIChat({ user, bot, chatSesssion, userMessage }) {
+export async function runAIChat({ user, bot, chatSession, userMessage }) {
     const history = (chatSession.messages || []).slice(-10).map((m) => ({ role: m.role, content: m.content }))
     history.push({ role: "user", content: userMessage })
 
