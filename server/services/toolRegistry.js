@@ -1,5 +1,5 @@
 import axios from "axios"
-import { browserExtractText, createBroswerSession, performBrowserbaseSearch } from "./browserService.js"
+import { browserNavigate, browserExtractText, createBroswerSession, performBrowserbaseSearch } from "./browserService.js"
 import { buildRequestBody, formatReportContent, sanitizeHttpHeaders, TOOL_TIMEOUT_MS, truncateText, validateUrl } from "../data/assets.js"
 import { savePrivateFile } from "./storageService.js"
 import { tool, generateImage } from "ai"
@@ -121,7 +121,7 @@ export async function executeGenerateReport({ filename, format, content }, ctx) 
 // generate an image via openrouter and save it to mongodb
 async function executeGenerateImage({ prompt, filename, aspectRatio }, ctx) {
     const { image } = await generateImage({
-        model: 'getImageModel()',
+        model: getImageModel(),
         prompt,
         ...(aspectRatio ? { aspectRatio } : {}),
         abortSignal: ctx.signal,
